@@ -1,0 +1,576 @@
+local function getSafeParent()
+    local success, coreGui = pcall(function() return game:GetService("CoreGui") end)
+    if success and coreGui then return coreGui
+    elseif select(2, pcall(gethui)) then return gethui()
+    else return game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") end
+end
+
+local TargetParent = getSafeParent()
+
+for _, v in pairs(TargetParent:GetChildren()) do
+    if v.Name == "XIV_Script_GUI" then v:Destroy() end
+end
+
+local TweenService = game:GetService("TweenService")
+local Player = game:GetService("Players").LocalPlayer
+local Mouse = Player:GetMouse()
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+
+local currentKeyCode = Enum.KeyCode.E
+local listeningForBind = false
+
+local function getBindText(keyCode)
+    local name = keyCode.Name
+    if name == "LeftShift" then return "LShift"
+    elseif name == "RightShift" then return "RShift"
+    elseif name == "LeftControl" then return "LCtrl"
+    elseif name == "RightControl" then return "RCtrl"
+    end
+    return name
+end
+
+-- Скриптовый GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "XIV_Script_GUI"
+ScreenGui.Parent = TargetParent
+ScreenGui.ResetOnSpawn = false
+
+if syn and syn.protect_gui then syn.protect_gui(ScreenGui)
+elseif typeof(protect_gui) == "function" then protect_gui(ScreenGui) end
+
+-- ГЛАВНОЕ ОКНО
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Position = UDim2.new(0.5, -345, 0.5, -230)
+MainFrame.Size = UDim2.new(0, 690, 0, 460)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local MainCorner = Instance.new("UICorner", MainFrame)
+MainCorner.CornerRadius = UDim.new(0, 14)
+
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Color3.fromRGB(5, 5, 5)
+MainStroke.Thickness = 2
+
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Parent = MainFrame
+Title.BackgroundTransparency = 1.0
+Title.Position = UDim2.new(0, 18, 0, 12)
+Title.Size = UDim2.new(0, 220, 0, 35)
+Title.Font = Enum.Font.GothamBlack
+Title.Text = "XIV SCRIPT"
+Title.TextColor3 = Color3.fromRGB(218, 218, 218)
+Title.TextSize = 32
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseBtn"
+CloseBtn.Parent = MainFrame
+CloseBtn.BackgroundTransparency = 1.0
+CloseBtn.Position = UDim2.new(1, -55, 0, 12)
+CloseBtn.Size = UDim2.new(0, 35, 0, 35)
+CloseBtn.Font = Enum.Font.GothamBlack
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(150, 50, 50)
+CloseBtn.TextSize = 30
+
+-- ЛЕВАЯ ПАНЕЛЬ ДЛЯ ТАБОВ
+local LeftPanel = Instance.new("Frame")
+LeftPanel.Name = "LeftPanel"
+LeftPanel.Parent = MainFrame
+LeftPanel.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+LeftPanel.Position = UDim2.new(0, 12, 0, 60)
+LeftPanel.Size = UDim2.new(0, 130, 0, 385)
+Instance.new("UICorner", LeftPanel).CornerRadius = UDim.new(0, 10)
+
+local LeftStroke = Instance.new("UIStroke", LeftPanel)
+LeftStroke.Color = Color3.fromRGB(40, 40, 40)
+LeftStroke.Thickness = 1.5
+
+-- КНОПКИ ВКЛАДОК
+local CharacterTabBtn = Instance.new("TextButton", LeftPanel)
+CharacterTabBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+CharacterTabBtn.Position = UDim2.new(0, 6, 0, 6)
+CharacterTabBtn.Size = UDim2.new(0, 118, 0, 46)
+CharacterTabBtn.Font = Enum.Font.GothamBold
+CharacterTabBtn.Text = "character"
+CharacterTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CharacterTabBtn.TextSize = 16
+Instance.new("UICorner", CharacterTabBtn).CornerRadius = UDim.new(0, 8)
+
+local ESPTabBtn = Instance.new("TextButton", LeftPanel)
+ESPTabBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+ESPTabBtn.Position = UDim2.new(0, 6, 0, 58)
+ESPTabBtn.Size = UDim2.new(0, 118, 0, 46)
+ESPTabBtn.Font = Enum.Font.GothamBold
+ESPTabBtn.Text = "esp"
+ESPTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ESPTabBtn.TextSize = 16
+Instance.new("UICorner", ESPTabBtn).CornerRadius = UDim.new(0, 8)
+
+local UITabBtn = Instance.new("TextButton", LeftPanel)
+UITabBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+UITabBtn.Position = UDim2.new(0, 6, 1, -52)
+UITabBtn.Size = UDim2.new(0, 118, 0, 46)
+UITabBtn.Font = Enum.Font.GothamBold
+UITabBtn.Text = "ui"
+UITabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+UITabBtn.TextSize = 16
+Instance.new("UICorner", UITabBtn).CornerRadius = UDim.new(0, 8)
+
+-- ПРАВАЯ ЗОНА
+local RightPanel = Instance.new("Frame")
+RightPanel.Name = "RightPanel"
+RightPanel.Parent = MainFrame
+RightPanel.Position = UDim2.new(0, 154, 0, 60)
+RightPanel.Size = UDim2.new(0, 524, 0, 385)
+RightPanel.BackgroundTransparency = 1
+
+local CharacterPage = Instance.new("Frame", RightPanel)
+CharacterPage.Size = UDim2.new(1, 0, 1, 0)
+CharacterPage.BackgroundTransparency = 1
+CharacterPage.Visible = true
+
+local ESPPage = Instance.new("Frame", RightPanel)
+ESPPage.Size = UDim2.new(1, 0, 1, 0)
+ESPPage.BackgroundTransparency = 1
+ESPPage.Visible = false
+
+local UIPage = Instance.new("Frame", RightPanel)
+UIPage.Size = UDim2.new(1, 0, 1, 0)
+UIPage.BackgroundTransparency = 1
+UIPage.Visible = false
+
+local function createInnerTitle(text, parent)
+    local LabelBg = Instance.new("Frame", parent)
+    LabelBg.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+    LabelBg.Position = UDim2.new(0, 10, 0, 6)
+    LabelBg.Size = UDim2.new(0, 95, 0, 22)
+    Instance.new("UICorner", LabelBg).CornerRadius = UDim.new(0, 5)
+
+    local lbl = Instance.new("TextLabel", LabelBg)
+    lbl.BackgroundTransparency = 1.0
+    lbl.Size = UDim2.new(1, 0, 1, 0)
+    lbl.Font = Enum.Font.GothamBold
+    lbl.Text = text
+    lbl.TextColor3 = Color3.fromRGB(150, 150, 150)
+    lbl.TextSize = 14
+end
+createInnerTitle("character", CharacterPage)
+createInnerTitle("esp", ESPPage)
+createInnerTitle("ui", UIPage)
+
+----------------------------------------------------
+-- КОНСТРУКТОРЫ ЭЛЕМЕНТОВ
+----------------------------------------------------
+local function createSlider(name, min, max, default, pos, parent, callback)
+    local Frame = Instance.new("Frame", parent)
+    Frame.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+    Frame.Position = pos
+    Frame.Size = UDim2.new(0, 235, 0, 46)
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
+
+    local Label = Instance.new("TextLabel", Frame)
+    Label.BackgroundTransparency = 1.0
+    Label.Position = UDim2.new(0, 14, 0, 0)
+    Label.Size = UDim2.new(0, 105, 1, 0)
+    Label.Font = Enum.Font.GothamBold
+    Label.Text = name
+    Label.TextColor3 = Color3.fromRGB(240, 240, 240)
+    Label.TextSize = 15
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Bar = Instance.new("TextButton", Frame)
+    Bar.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    Bar.Position = UDim2.new(1, -110, 0.5, -3)
+    Bar.Size = UDim2.new(0, 100, 0, 6)
+    Bar.Text = ""
+    Bar.AutoButtonColor = false
+    Instance.new("UICorner", Bar).CornerRadius = UDim.new(0, 3)
+
+    local Button = Instance.new("Frame", Bar)
+    Button.BackgroundColor3 = Color3.fromRGB(163, 73, 163)
+    Button.Size = UDim2.new(0, 12, 0, 12)
+    Instance.new("UICorner", Button).CornerRadius = UDim.new(1, 0)
+
+    local ValueLbl = Instance.new("TextLabel", Frame)
+    ValueLbl.BackgroundTransparency = 1.0
+    ValueLbl.Position = UDim2.new(1, -110, 1, -15)
+    ValueLbl.Size = UDim2.new(0, 100, 0, 12)
+    ValueLbl.Font = Enum.Font.Code
+    ValueLbl.Text = tostring(default)
+    ValueLbl.TextColor3 = Color3.fromRGB(163, 73, 163)
+    ValueLbl.TextSize = 12
+    ValueLbl.TextXAlignment = Enum.TextXAlignment.Right
+
+    local active = false
+    local currentVal = default
+
+    local function update(posX)
+        local pct = math.clamp((posX - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X, 0, 1)
+        Button.Position = UDim2.new(pct, -6, 0.5, -6)
+        currentVal = math.floor(min + (pct * (max - min)))
+        ValueLbl.Text = tostring(currentVal)
+        pcall(callback, currentVal)
+    end
+
+    Bar.MouseButton1Down:Connect(function() active = true update(Mouse.X) end)
+    UserInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then active = false end end)
+    RunService.RenderStepped:Connect(function() if active then update(Mouse.X) end end)
+    
+    local startPct = (default - min) / (max - min)
+    Button.Position = UDim2.new(startPct, -6, 0.5, -6)
+end
+
+local function createToggle(name, pos, parent, callback)
+    local Frame = Instance.new("Frame", parent)
+    Frame.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+    Frame.Position = pos
+    Frame.Size = UDim2.new(0, 235, 0, 46)
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
+
+    local Label = Instance.new("TextLabel", Frame)
+    Label.BackgroundTransparency = 1.0
+    Label.Position = UDim2.new(0, 14, 0, 0)
+    Label.Size = UDim2.new(1, -65, 1, 0)
+    Label.Font = Enum.Font.GothamBold
+    Label.Text = name
+    Label.TextColor3 = Color3.fromRGB(240, 240, 240)
+    Label.TextSize = 15
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local ToggleBtn = Instance.new("TextButton", Frame)
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    ToggleBtn.Position = UDim2.new(1, -52, 0.5, -10)
+    ToggleBtn.Size = UDim2.new(0, 42, 0, 20)
+    ToggleBtn.Text = ""
+    Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 10)
+
+    local Circle = Instance.new("Frame", ToggleBtn)
+    Circle.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+    Circle.Size = UDim2.new(0, 14, 0, 14)
+    Circle.Position = UDim2.new(0, 3, 0.5, -7)
+    Instance.new("UICorner", Circle).CornerRadius = UDim.new(1, 0)
+
+    local state = false
+    ToggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        TweenService:Create(Circle, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+            Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7),
+            BackgroundColor3 = state and Color3.fromRGB(163, 73, 163) or Color3.fromRGB(150, 150, 150)
+        }):Play()
+        pcall(callback, state)
+    end)
+end
+
+----------------------------------------------------
+-- ЛОГИКА ТАБОВ
+----------------------------------------------------
+
+-- 1. Character Таб
+local targetSpeed = 16
+createSlider("speed", 16, 500, 16, UDim2.new(0, 10, 0, 45), CharacterPage, function(v) targetSpeed = v end)
+
+local targetJump = 50
+createSlider("JumpPower", 50, 500, 50, UDim2.new(0, 10, 0, 105), CharacterPage, function(v) targetJump = v end)
+
+local infJump = false
+createToggle("Infinite Jump", UDim2.new(0, 10, 0, 165), CharacterPage, function(state) infJump = state end)
+
+local noclip = false
+createToggle("noclip", UDim2.new(0, 10, 0, 225), CharacterPage, function(state) noclip = state end)
+
+RunService.Heartbeat:Connect(function()
+    pcall(function()
+        if Player.Character then
+            local hum = Player.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = targetSpeed
+                hum.UseJumpPower = true
+                hum.JumpPower = targetJump
+            end
+            if noclip then
+                for _, part in pairs(Player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then part.CanCollide = false end
+                end
+            end
+        end
+    end)
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    pcall(function()
+        if infJump and Player.Character and Player.Character:FindFirstChildOfClass("Humanoid") then
+            Player.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end)
+end)
+
+-- 2. ПРОДВИНУТЫЙ НЕОНОВЫЙ ESP С АНИМИРОВАННЫМИ CHAMS
+local espSettings = {tracers = false, names = false, chams = false, distanse = false, teamCheck = false}
+createToggle("tracers", UDim2.new(0, 10, 0, 45), ESPPage, function(state) espSettings.tracers = state end)
+createToggle("names", UDim2.new(0, 10, 0, 105), ESPPage, function(state) espSettings.names = state end)
+createToggle("chams", UDim2.new(0, 10, 0, 165), ESPPage, function(state) espSettings.chams = state end)
+createToggle("distanse", UDim2.new(0, 265, 0, 45), ESPPage, function(state) espSettings.distanse = state end)
+createToggle("team check", UDim2.new(0, 265, 0, 105), ESPPage, function(state) espSettings.teamCheck = state end)
+
+local cache2D = {}
+
+local function createPremiumESP(p)
+    if cache2D[p] then return cache2D[p] end
+    local container = {
+        Line = Drawing.new("Line"),
+        NameText = Drawing.new("Text"),
+        DistText = Drawing.new("Text")
+    }
+    
+    container.Line.Thickness = 1
+    container.Line.Transparency = 0.65
+    
+    container.NameText.Font = 3 -- Monospace
+    container.NameText.Size = 13
+    container.NameText.Center = true
+    container.NameText.Outline = true
+    container.NameText.OutlineColor = Color3.fromRGB(0, 0, 0)
+    
+    container.DistText.Font = 3
+    container.DistText.Size = 11
+    container.DistText.Center = true
+    container.DistText.Outline = true
+    container.DistText.OutlineColor = Color3.fromRGB(0, 0, 0)
+    container.DistText.Color = Color3.fromRGB(0, 220, 220)
+    
+    cache2D[p] = container
+    return container
+end
+
+RunService.RenderStepped:Connect(function()
+    -- Генерация синусоидальной волны времени для красивой динамической пульсации Chams
+    local cycle = math.sin(tick() * 4) -- Скорость пульсации
+    local pulseTransparency = 0.55 + (cycle * 0.15) -- Плавный переход прозрачности от 0.4 до 0.7
+    local outlinePulse = 0.2 + (cycle * 0.1)
+
+    for _, p in pairs(game:GetService("Players"):GetPlayers()) do
+        pcall(function()
+            if p == Player then return end
+            local char = p.Character
+            local drawings = createPremiumESP(p)
+            
+            local lineVisible = false
+            local nameVisible = false
+            local distVisible = false
+            
+            if char and char:FindFirstChild("HumanoidRootPart") and char:FindFirstChild("Humanoid") and char.Humanoid.Health > 0 then
+                local isTeammate = (p.Team == Player.Team)
+                local passTeam = not espSettings.teamCheck or (espSettings.teamCheck and not isTeammate)
+                
+                if passTeam then
+                    local root = char.HumanoidRootPart
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(root.Position)
+                    
+                    -- Насыщенные неоновые цвета: малиновый для врагов, ярко-салатовый для друзей
+                    local espColor = isTeammate and Color3.fromRGB(57, 255, 20) or Color3.fromRGB(255, 0, 127)
+                    
+                    if onScreen then
+                        -- Трейсеры из центра экрана
+                        if espSettings.tracers then
+                            drawings.Line.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                            drawings.Line.To = Vector2.new(screenPos.X, screenPos.Y)
+                            drawings.Line.Color = espColor
+                            lineVisible = true
+                        end
+                        
+                        local distanceValue = math.floor((Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") and (Player.Character.HumanoidRootPart.Position - root.Position).Magnitude) or 0)
+                        
+                        -- Никнеймы
+                        if espSettings.names then
+                            drawings.NameText.Position = Vector2.new(screenPos.X, screenPos.Y - 45)
+                            drawings.NameText.Text = string.upper(p.Name)
+                            drawings.NameText.Color = espColor
+                            nameVisible = true
+                        end
+                        
+                        -- Дистанция
+                        if espSettings.distanse then
+                            local yOffset = espSettings.names and -30 or -40
+                            drawings.DistText.Position = Vector2.new(screenPos.X, screenPos.Y + yOffset)
+                            drawings.DistText.Text = tostring(distanceValue) .. "M"
+                            distVisible = true
+                        end
+                    end
+                    
+                    -- УЛЬТРА-КРАСИВЫЕ ПУЛЬСИРУЮЩИЕ CHAMS
+                    local highlight = char:FindFirstChild("XIV_Highlight")
+                    if espSettings.chams then
+                        if not highlight then
+                            highlight = Instance.new("Highlight")
+                            highlight.Name = "XIV_Highlight"
+                            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                            highlight.Parent = char
+                        end
+                        highlight.FillColor = espColor
+                        highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                        highlight.FillTransparency = pulseTransparency -- Динамическое «дышащее» заполнение
+                        highlight.OutlineTransparency = outlinePulse    -- Мягко пульсирующая неоновая обводка
+                    elseif highlight then
+                        highlight:Destroy()
+                    end
+                else
+                    if char:FindFirstChild("XIV_Highlight") then char.XIV_Highlight:Destroy() end
+                end
+            else
+                if char and char:FindFirstChild("XIV_Highlight") then char.XIV_Highlight:Destroy() end
+            end
+            
+            drawings.Line.Visible = lineVisible
+            drawings.NameText.Visible = nameVisible
+            drawings.DistText.Visible = distVisible
+        end)
+    end
+end)
+
+game:GetService("Players").PlayerRemoving:Connect(function(p)
+    if cache2D[p] then
+        pcall(function()
+            cache2D[p].Line:Destroy()
+            cache2D[p].NameText:Destroy()
+            cache2D[p].DistText:Destroy()
+        end)
+        cache2D[p] = nil
+    end
+end)
+
+----------------------------------------------------
+-- UI НАСТРОЙКИ (БИНД)
+----------------------------------------------------
+local ToggleFrame = Instance.new("Frame", UIPage)
+ToggleFrame.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+ToggleFrame.Position = UDim2.new(0, 10, 0, 45)
+ToggleFrame.Size = UDim2.new(0, 235, 0, 46)
+Instance.new("UICorner", ToggleFrame).CornerRadius = UDim.new(0, 6)
+
+local ToggleLabel = Instance.new("TextLabel", ToggleFrame)
+ToggleLabel.BackgroundTransparency = 1.0
+ToggleLabel.Position = UDim2.new(0, 14, 0, 0)
+ToggleLabel.Size = UDim2.new(1, -75, 1, 0)
+ToggleLabel.Font = Enum.Font.GothamBold
+ToggleLabel.Text = "toggle menu"
+ToggleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+ToggleLabel.TextSize = 15
+ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local BindBtn = Instance.new("TextButton", ToggleFrame)
+BindBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+BindBtn.Position = UDim2.new(1, -65, 0.5, -12)
+BindBtn.Size = UDim2.new(0, 55, 0, 24)
+BindBtn.Font = Enum.Font.GothamBold
+BindBtn.Text = getBindText(currentKeyCode)
+BindBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+BindBtn.TextSize = 13
+Instance.new("UICorner", BindBtn).CornerRadius = UDim.new(0, 5)
+
+BindBtn.MouseButton1Click:Connect(function()
+    if listeningForBind then return end
+    listeningForBind = true
+    BindBtn.Text = "..."
+    BindBtn.BackgroundColor3 = Color3.fromRGB(130, 40, 40)
+    
+    local connection
+    connection = UserInputService.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+            currentKeyCode = input.KeyCode
+            BindBtn.Text = getBindText(currentKeyCode)
+            BindBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            task.wait(0.1)
+            listeningForBind = false
+            connection:Disconnect()
+        end
+    end)
+end)
+
+----------------------------------------------------
+-- АНИМАЦИИ ЗАКРЫТИЯ/ОТКРЫТИЯ
+----------------------------------------------------
+local OpenBtn = Instance.new("TextButton", ScreenGui)
+OpenBtn.Size = UDim2.new(0, 55, 0, 55)
+OpenBtn.Position = UDim2.new(0, 15, 0, 15)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+OpenBtn.Text = "XIV"
+OpenBtn.Font = Enum.Font.GothamBlack
+OpenBtn.TextColor3 = Color3.fromRGB(163, 73, 163)
+OpenBtn.TextSize = 18
+OpenBtn.Visible = false
+OpenBtn.BackgroundTransparency = 1
+OpenBtn.TextTransparency = 1
+
+local OpenStroke = Instance.new("UIStroke", OpenBtn)
+OpenStroke.Color = Color3.fromRGB(163, 73, 163)
+OpenStroke.Thickness = 1.5
+OpenStroke.Transparency = 1
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1, 0)
+
+local menuVisible = true
+local isTweening = false
+
+local function toggleGUI(show)
+    if isTweening or listeningForBind then return end 
+    isTweening = true
+    
+    if not show then
+        local mainTween = TweenService:Create(MainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+            Size = UDim2.new(0, 0, 0, 0),
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+        })
+        mainTween:Play()
+        mainTween.Completed:Wait()
+        MainFrame.Visible = false
+        
+        OpenBtn.Visible = true
+        TweenService:Create(OpenBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0, TextTransparency = 0}):Play()
+        TweenService:Create(OpenStroke, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transparency = 0}):Play()
+    else
+        local btnTween = TweenService:Create(OpenBtn, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {BackgroundTransparency = 1, TextTransparency = 1})
+        TweenService:Create(OpenStroke, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Transparency = 1}):Play()
+        btnTween:Play()
+        btnTween.Completed:Wait()
+        OpenBtn.Visible = false
+        
+        MainFrame.Visible = true
+        local openTween = TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 690, 0, 460),
+            Position = UDim2.new(0.5, -345, 0.5, -230)
+        })
+        openTween:Play()
+        openTween.Completed:Wait()
+    end
+    menuVisible = show
+    isTweening = false
+end
+
+CloseBtn.MouseButton1Click:Connect(function() toggleGUI(false) end)
+OpenBtn.MouseButton1Click:Connect(function() toggleGUI(true) end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed or listeningForBind then return end
+    if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == currentKeyCode then
+        toggleGUI(not menuVisible)
+    end
+end)
+
+local function switchTab(activePage)
+    if listeningForBind then return end
+    CharacterPage.Visible = false
+    ESPPage.Visible = false
+    UIPage.Visible = false
+    activePage.Visible = true
+end
+
+CharacterTabBtn.MouseButton1Click:Connect(function() switchTab(CharacterPage) end)
+ESPTabBtn.MouseButton1Click:Connect(function() switchTab(ESPPage) end)
+UITabBtn.MouseButton1Click:Connect(function() switchTab(UIPage) end)
